@@ -1,0 +1,6 @@
+{
+  "name": "MATHMINO - Domino Matematika SMP",
+  "description": "Game edukasi domino matematika interaktif untuk 2-4 pemain lokal (hot-seat) tingkat SMP.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
