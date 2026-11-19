@@ -1,11 +1,15 @@
 import { createHash, randomBytes, randomInt, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { promisify } from 'node:util';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { filterQuestions } from '../src/data/questions.ts';
 import { pickUnusedQuestion, questionKey } from '../src/data/questionIdentity.ts';
 import { createMidtransGateway, readPaymentConfig, verifyMidtransSignature } from './payments.js';
 
 const scrypt = promisify(scryptCallback);
+const FRONTEND_DIST_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../dist');
 const USERNAME_PATTERN = /^[a-zA-Z0-9._]{3,20}$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PASSWORD_MAX_BYTES = 512;
@@ -905,6 +909,16 @@ export function createAuthApp({
   app.use('/api/auth', router);
   app.use('/api/game', gameRouter);
   app.use('/api/payments', paymentRouter);
+  if (existsSync(resolve(FRONTEND_DIST_DIR, 'index.html'))) {
+    app.use(express.static(FRONTEND_DIST_DIR, { index: false }));
+    app.get('*', (request, response, next) => {
+      if (request.path.startsWith('/api') || request.path === '/healthz' || /\.[^/]+$/.test(request.path)) {
+        return next();
+      }
+      if (!request.accepts('html')) return next();
+      return response.sendFile(resolve(FRONTEND_DIST_DIR, 'index.html'));
+    });
+  }
   app.use((_request, response) => response.status(404).json({ error: 'Endpoint tidak ditemukan.' }));
   app.use((error, _request, response, _next) => {
     console.error('Auth API request failed:', error?.message || 'unknown error');
